@@ -69,8 +69,51 @@
                         </div>
                     </div>
                 {% endfor %}
+
+                {# ── Coupon ── #}
+                <div class="coupon-section">
+                    {% if applied_coupon %}
+                        <div class="coupon-applied-row">
+                            <div class="coupon-applied-info">
+                                <span class="coupon-tag">{{ applied_coupon.code }}</span>
+                                <span class="coupon-desc">{{ applied_coupon.discount_display }}</span>
+                            </div>
+                            <form method="post" action="{% url 'coupons:remove' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="coupon-remove-btn">Remove</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <form method="post" action="{% url 'coupons:apply' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <input type="hidden" name="subtotal" value="{{ subtotal }}">
+                            <div class="coupon-input-row">
+                                <input
+                                    type="text"
+                                    name="coupon_code"
+                                    class="coupon-input"
+                                    placeholder="Discount code"
+                                    autocomplete="off"
+                                    autocorrect="off"
+                                    spellcheck="false"
+                                    maxlength="50"
+                                >
+                                <button type="submit" class="coupon-apply-btn">Apply</button>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+
                 <div class="summary-row"><span>Subtotal</span><span>{{ site_currency }} {{ subtotal|floatformat:2 }}</span></div>
                 <div class="summary-row"><span>Delivery fee</span><span>{{ site_currency }} {{ shipping_fee|floatformat:2 }}</span></div>
+                {% if discount_amount %}
+                    <div class="summary-row coupon-discount-row">
+                        <span>Discount ({{ applied_coupon.code }})</span>
+                        <span class="coupon-discount-amount">−{{ site_currency }} {{ discount_amount|floatformat:2 }}</span>
+                    </div>
+                {% endif %}
                 <div class="summary-row total-row"><span>Total due on delivery</span><strong>{{ site_currency }} {{ estimated_total|floatformat:2 }}</strong></div>
                 <p class="checkout-payment-note">Cash on Delivery · No online payment gateway is currently connected.</p>
                 <div class="checkout-terms">

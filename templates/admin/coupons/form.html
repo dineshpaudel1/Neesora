@@ -1,0 +1,116 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="admin-page-heading">
+    <div>
+        <p class="eyebrow">Coupons</p>
+        <h1>{% if is_create %}Add coupon{% else %}Edit {{ coupon.code }}{% endif %}</h1>
+        {% if not is_create and coupon %}
+            <p>Used {{ coupon.used_count }} time{{ coupon.used_count|pluralize }}{% if coupon.usage_limit %} of {{ coupon.usage_limit }}{% endif %}.</p>
+        {% endif %}
+    </div>
+    <div class="admin-heading-actions">
+        <a class="admin-secondary-button" href="{% url 'myadmin:coupons' %}">← Back</a>
+        {% if not is_create and coupon %}
+            <a class="admin-danger-button" href="{% url 'myadmin:coupon_delete' coupon.pk %}">Delete</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="post" class="admin-editor-form">
+    {% csrf_token %}
+
+    <div class="admin-panel admin-form-section">
+        <div class="admin-form-section-heading">
+            <h2>Discount details</h2>
+            <p>Define what discount this coupon provides.</p>
+        </div>
+        {% if form.non_field_errors %}
+            <div class="admin-form-error" style="margin-bottom: 16px; padding: 12px; background: #fbf4f0; border: 1px solid #d9b7ad;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="admin-form-grid">
+            <div class="admin-form-field">
+                <label for="{{ form.code.id_for_label }}">Code</label>
+                {{ form.code }}
+                <small>Customers enter this at checkout. Automatically uppercased.</small>
+                {% if form.code.errors %}<div class="admin-form-error">{{ form.code.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.description.id_for_label }}">Description (internal)</label>
+                {{ form.description }}
+                <small>Not shown to customers. Use this to track the purpose of this coupon.</small>
+                {% if form.description.errors %}<div class="admin-form-error">{{ form.description.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.discount_type.id_for_label }}">Discount type</label>
+                {{ form.discount_type }}
+                {% if form.discount_type.errors %}<div class="admin-form-error">{{ form.discount_type.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.discount_value.id_for_label }}">Discount value</label>
+                {{ form.discount_value }}
+                <small>Enter a percentage (e.g. 10 for 10%) or a fixed NPR amount.</small>
+                {% if form.discount_value.errors %}<div class="admin-form-error">{{ form.discount_value.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.minimum_order_amount.id_for_label }}">Minimum order amount (NPR)</label>
+                {{ form.minimum_order_amount }}
+                <small>Leave at 0 for no minimum.</small>
+                {% if form.minimum_order_amount.errors %}<div class="admin-form-error">{{ form.minimum_order_amount.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.maximum_discount_amount.id_for_label }}">Maximum discount amount (NPR)</label>
+                {{ form.maximum_discount_amount }}
+                <small>Cap for percentage discounts. Leave blank for no cap.</small>
+                {% if form.maximum_discount_amount.errors %}<div class="admin-form-error">{{ form.maximum_discount_amount.errors }}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-panel admin-form-section">
+        <div class="admin-form-section-heading">
+            <h2>Validity & usage</h2>
+            <p>Control when and how many times this coupon can be used.</p>
+        </div>
+        <div class="admin-form-grid">
+            <div class="admin-form-field">
+                <label for="{{ form.valid_from.id_for_label }}">Active from</label>
+                {{ form.valid_from }}
+                {% if form.valid_from.errors %}<div class="admin-form-error">{{ form.valid_from.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.valid_until.id_for_label }}">Expires on</label>
+                {{ form.valid_until }}
+                <small>Leave blank for no expiry.</small>
+                {% if form.valid_until.errors %}<div class="admin-form-error">{{ form.valid_until.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.usage_limit.id_for_label }}">Total usage limit</label>
+                {{ form.usage_limit }}
+                <small>Leave blank for unlimited total uses.</small>
+                {% if form.usage_limit.errors %}<div class="admin-form-error">{{ form.usage_limit.errors }}</div>{% endif %}
+            </div>
+            <div class="admin-form-field">
+                <label for="{{ form.per_user_limit.id_for_label }}">Uses per customer</label>
+                {{ form.per_user_limit }}
+                <small>Set to 0 for unlimited uses per customer.</small>
+                {% if form.per_user_limit.errors %}<div class="admin-form-error">{{ form.per_user_limit.errors }}</div>{% endif %}
+            </div>
+        </div>
+        <div class="admin-checkbox-row" style="margin-top: 20px;">
+            <label class="admin-checkbox">
+                {{ form.is_active }}
+                Active — coupon can be applied by customers
+            </label>
+        </div>
+        {% if form.is_active.errors %}<div class="admin-form-error">{{ form.is_active.errors }}</div>{% endif %}
+    </div>
+
+    <div class="admin-form-actions">
+        <a class="admin-secondary-button" href="{% url 'myadmin:coupons' %}">Cancel</a>
+        <button class="admin-primary-button" type="submit">
+            {% if is_create %}Create coupon{% else %}Save changes{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}

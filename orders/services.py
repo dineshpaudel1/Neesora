@@ -38,7 +38,7 @@ def get_shipping_fee():
 
 
 @transaction.atomic
-def create_order(*, user, session_key, checkout_reference, customer_data):
+def create_order(*, user, session_key, checkout_reference, customer_data, coupon=None, discount_amount=None):
     cart_queryset = (
         CartItem.objects.select_for_update()
         .select_related("product")
@@ -77,7 +77,10 @@ def create_order(*, user, session_key, checkout_reference, customer_data):
         subtotal += product.selling_price * item.quantity
 
     shipping_fee = get_shipping_fee()
-    total = subtotal + shipping_fee
+    if discount_amount is None:
+        discount_amount = Decimal('0.00')
+    discount_amount = min(discount_amount, subtotal)  # can't discount more than subtotal
+    total = max(subtotal + shipping_fee - discount_amount, Decimal('0.00'))
     order = Order.objects.create(
         user=user if user.is_authenticated else None,
         checkout_reference=checkout_reference,
@@ -94,7 +97,7 @@ def create_order(*, user, session_key, checkout_reference, customer_data):
         order_notes=customer_data.get("order_notes", ""),
         subtotal=subtotal,
         shipping_fee=shipping_fee,
-        discount_amount=Decimal("0.00"),
+        discount_amount=discount_amount,
         total_amount=total,
         payment_method=Order.PAYMENT_CASH_ON_DELIVERY,
         payment_status=Payment.STATUS_PENDING,
@@ -137,5 +140,17 @@ def create_order(*, user, session_key, checkout_reference, customer_data):
         actor=user if user.is_authenticated else None,
         note="Order placed.",
     )
+    # Record coupon usage inside the same transaction so it rolls back if order fails.
+    if coupon is not None and user is not None and user.is_authenticated and discount_amount > Decimal('0.00'):
+        from django.db.models import F
+        from coupons.models import CouponUsage
+        CouponUsage.objects.create(
+            coupon=coupon,
+            user=user,
+            order=order,
+            discount_applied=discount_amount,
+        )
+        type(coupon).objects.filter(pk=coupon.pk).update(used_count=F('used_count') + 1)
+
     CartItem.objects.filter(pk__in=[item.pk for item in cart_items]).delete()
     return order

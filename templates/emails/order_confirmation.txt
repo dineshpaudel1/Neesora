@@ -1,0 +1,41 @@
+{{ site_name|upper }} — ORDER CONFIRMED
+========================================
+
+Thank you, {{ order.customer_name }}.
+
+We've received your order. Payment is due in cash upon delivery.
+
+Order number: {{ order.order_number }}
+Placed on: {{ order.created_at|date:"N j, Y \a\t g:i A" }}
+
+----------------------------------------
+ITEMS ORDERED
+----------------------------------------
+{% for item in order.items.all %}
+{{ item.product_name }}
+  Qty {{ item.quantity }} x {{ site_currency }} {{ item.unit_price|floatformat:2 }}  =  {{ site_currency }} {{ item.line_total|floatformat:2 }}
+{% endfor %}
+----------------------------------------
+Subtotal:          {{ site_currency }} {{ order.subtotal|floatformat:2 }}
+Delivery fee:      {{ site_currency }} {{ order.shipping_fee|floatformat:2 }}
+{% if order.discount_amount %}Discount:          -{{ site_currency }} {{ order.discount_amount|floatformat:2 }}
+{% endif %}TOTAL DUE ON DELIVERY: {{ site_currency }} {{ order.total_amount|floatformat:2 }}
+----------------------------------------
+
+DELIVERY ADDRESS
+{{ order.customer_name }}
+{{ order.phone_number }}
+{{ order.address }}
+{% if order.ward_number %}Ward {{ order.ward_number }}, {% endif %}{{ order.city }}
+{% if order.district %}{{ order.district }}, {% endif %}{{ order.province }}{% if order.postal_code %} {{ order.postal_code }}{% endif %}
+{% if order.order_notes %}
+Order notes: {{ order.order_notes }}
+{% endif %}
+
+TRACK YOUR ORDER
+{{ track_url }}
+
+----------------------------------------
+{{ site_name }}
+{{ site_address }}
+{{ site_email }} · {{ site_phone }}

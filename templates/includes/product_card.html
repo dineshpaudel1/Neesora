@@ -41,7 +41,6 @@
     </div>
 
     <div class="product-card-content">
-        <p class="product-category">{{ product.category.name }}</p>
         <h3><a href="{% url 'products:product_detail' product.slug %}">{{ product.name }}</a></h3>
         <div class="product-price-row">
             {% if product.discount_price is not None %}
@@ -50,23 +49,6 @@
             {% else %}
                 <span class="product-price current-price">{{ site_currency }} {{ product.price|floatformat:2 }}</span>
             {% endif %}
-        </div>
-        <div class="product-card-actions">
-            {% if product.is_available %}
-                <form method="post" action="{% url 'cart:add_to_cart' product.pk %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="quantity" value="1">
-                    <button
-                        class="product-card-buy"
-                        type="submit"
-                        name="next"
-                        value="{{ request.get_full_path }}"
-                    >Add to bag</button>
-                </form>
-            {% else %}
-                <span class="product-card-out-of-stock">Out of stock</span>
-            {% endif %}
-            <a class="product-card-details" href="{% url 'products:product_detail' product.slug %}">View details</a>
         </div>
     </div>
 </article>

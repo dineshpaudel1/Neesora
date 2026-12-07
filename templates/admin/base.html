@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ page_title }} | {{ site_name }}{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=7">
-    <link rel="stylesheet" href="{% static 'css/product-management.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'css/product-management.css' %}?v=8">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="management-page admin-shell">
@@ -24,6 +24,7 @@
                 <a class="admin-nav-link {% if active_section == 'categories' %}is-active{% endif %}" href="{% url 'myadmin:categories' %}"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="5" rx="1"></rect><rect x="4" y="11" width="16" height="5" rx="1"></rect><rect x="4" y="18" width="16" height="2" rx="1"></rect></svg></span> Categories</a>
                 <a class="admin-nav-link {% if active_section == 'orders' %}is-active{% endif %}" href="{% url 'myadmin:orders' %}"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3Z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg></span> Orders</a>
                 <a class="admin-nav-link {% if active_section == 'customers' %}is-active{% endif %}" href="{% url 'myadmin:customers' %}"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"></path></svg></span> Customers</a>
+                <a class="admin-nav-link {% if active_section == 'coupons' %}is-active{% endif %}" href="{% url 'myadmin:coupons' %}"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" stroke-width="1.5"/><circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none"/></svg></span> Coupons</a>
                 <span class="admin-nav-label admin-nav-label-spaced">Account</span>
                 <a class="admin-nav-link" href="{% url 'myadmin:password_change' %}"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path></svg></span> Password &amp; security</a>
             </nav>

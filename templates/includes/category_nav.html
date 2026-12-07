@@ -1,0 +1,14 @@
+{% url 'products:shop' as shop_url %}
+<nav class="category-nav-wrap" aria-label="Browse by category">
+    <ul class="page-width category-nav-list" role="list">
+        <li class="category-nav-item">
+            <a class="category-nav-link{% if not category %} is-active{% endif %}" href="{{ shop_url }}">All Bags</a>
+        </li>
+        {% for cat in categories %}
+        <li class="category-nav-item">
+            <a class="category-nav-link{% if category.slug == cat.slug %} is-active{% endif %}"
+               href="{% url 'products:category' cat.slug %}">{{ cat.name }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</nav>

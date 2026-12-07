@@ -35,6 +35,7 @@ def shop(request):
         "product_count": len(products),
         "site_page_type": "shop",
         "search_term": search_term,
+        "categories": Category.objects.filter(is_active=True).order_by("name"),
     }
     return render(request, 'products/shop.html', context)
 
@@ -64,6 +65,7 @@ def category_products(request, category_slug):
         "product_count": len(products),
         "site_page_type": "category",
         "search_term": search_term,
+        "categories": Category.objects.filter(is_active=True).order_by("name"),
     }
     return render(request, 'products/category.html', context)
 

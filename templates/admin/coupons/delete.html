@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="admin-confirm-card">
+    <p class="eyebrow">Coupons</p>
+    <h1>Delete coupon</h1>
+    <p>
+        You are about to permanently delete coupon <strong>{{ coupon.code }}</strong>.
+        This cannot be undone. Usage history for this coupon will also be removed.
+    </p>
+    {% if coupon.used_count %}
+        <p style="color: #9b4133; font-size: 13px;">
+            Warning: This coupon has been used {{ coupon.used_count }} time{{ coupon.used_count|pluralize }}.
+            Deleting it will remove all usage records.
+        </p>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <a class="admin-secondary-button" href="{% url 'myadmin:coupons' %}">Cancel</a>
+        <button class="admin-danger-button" type="submit">Delete permanently</button>
+    </form>
+</div>
+{% endblock %}

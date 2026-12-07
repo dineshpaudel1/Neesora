@@ -10,7 +10,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.models import CustomerProfile
+from coupons.services import (
+    CouponError,
+    clear_session_coupon,
+    get_session_coupon,
+    set_session_coupon,
+    validate_coupon,
+)
 
+from .emails import send_order_confirmation_email
 from .forms import CheckoutForm
 from .models import Order
 from .services import CheckoutError, create_order, get_cart_items, get_shipping_fee
@@ -110,40 +118,71 @@ def checkout(request):
             elif str(submitted_reference) != request.session.get("checkout_reference"):
                 form.add_error(None, "This checkout has expired. Please reload the checkout page.")
             else:
-                try:
-                    order = create_order(
-                        user=request.user,
-                        session_key=session_key,
-                        checkout_reference=submitted_reference,
-                        customer_data=form.cleaned_data,
+                # Re-validate coupon at order time (don't trust session value alone).
+                _coupon_data, _coupon = get_session_coupon(request)
+                _discount = Decimal("0.00")
+                if _coupon_data and _coupon:
+                    _post_subtotal = sum(
+                        (i.product.selling_price * i.quantity for i in get_cart_items(request.user, session_key)),
+                        start=Decimal("0.00"),
                     )
-                except CheckoutError as error:
-                    order = Order.objects.filter(
-                        checkout_reference=submitted_reference,
-                    ).first()
-                    if order and _can_access_checkout_order(
-                        request,
-                        order,
-                        submitted_reference,
-                    ):
+                    try:
+                        _coupon, _discount = validate_coupon(
+                            _coupon_data["code"], request.user, _post_subtotal
+                        )
+                    except CouponError as _exc:
+                        form.add_error(
+                            None,
+                            f"Your coupon could not be applied: {_exc} "
+                            "Please remove it and try again.",
+                        )
+                        _coupon = None
+                        _discount = Decimal("0.00")
+
+                if not form.errors:
+                    try:
+                        order = create_order(
+                            user=request.user,
+                            session_key=session_key,
+                            checkout_reference=submitted_reference,
+                            customer_data=form.cleaned_data,
+                            coupon=_coupon,
+                            discount_amount=_discount,
+                        )
+                    except CheckoutError as error:
+                        order = Order.objects.filter(
+                            checkout_reference=submitted_reference,
+                        ).first()
+                        if order and _can_access_checkout_order(
+                            request,
+                            order,
+                            submitted_reference,
+                        ):
+                            clear_session_coupon(request)
+                            return _confirmation_redirect(order)
+                        form.add_error(None, str(error))
+                    except IntegrityError:
+                        order = Order.objects.filter(
+                            checkout_reference=submitted_reference,
+                        ).first()
+                        if order is None:
+                            raise
+                        if not _can_access_checkout_order(
+                            request,
+                            order,
+                            submitted_reference,
+                        ):
+                            raise
+                        clear_session_coupon(request)
                         return _confirmation_redirect(order)
-                    form.add_error(None, str(error))
-                except IntegrityError:
-                    order = Order.objects.filter(
-                        checkout_reference=submitted_reference,
-                    ).first()
-                    if order is None:
-                        raise
-                    if not _can_access_checkout_order(
-                        request,
-                        order,
-                        submitted_reference,
-                    ):
-                        raise
-                    return _confirmation_redirect(order)
-                else:
-                    messages.success(request, "Your order was placed successfully.")
-                    return _confirmation_redirect(order)
+                    else:
+                        clear_session_coupon(request)
+                        try:
+                            send_order_confirmation_email(order)
+                        except Exception:
+                            pass  # Email failure must never block the confirmation page
+                        messages.success(request, "Your order was placed successfully.")
+                        return _confirmation_redirect(order)
     else:
         form = CheckoutForm(checkout_reference=reference, initial=initial)
 
@@ -153,12 +192,30 @@ def checkout(request):
         start=Decimal("0.00"),
     )
     shipping_fee = get_shipping_fee()
+
+    # Re-validate any coupon currently in the session.
+    coupon_data, coupon = get_session_coupon(request)
+    discount_amount = Decimal("0.00")
+    if coupon_data and coupon:
+        try:
+            coupon, discount_amount = validate_coupon(
+                coupon_data["code"], request.user, subtotal
+            )
+            # Keep session in sync with recalculated discount.
+            set_session_coupon(request, coupon, discount_amount)
+        except CouponError as exc:
+            messages.warning(request, str(exc) + " Your coupon has been removed.")
+            clear_session_coupon(request)
+            coupon_data, coupon, discount_amount = None, None, Decimal("0.00")
+
     return render(request, "orders/checkout.html", {
         "form": form,
         "cart_items": items,
         "subtotal": subtotal,
         "shipping_fee": shipping_fee,
-        "estimated_total": subtotal + shipping_fee,
+        "discount_amount": discount_amount,
+        "estimated_total": subtotal + shipping_fee - discount_amount,
+        "applied_coupon": coupon_data,
         "unavailable_items": [
             item
             for item in items

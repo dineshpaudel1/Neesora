@@ -1,0 +1,116 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="admin-page-heading">
+    <div>
+        <p class="eyebrow">Promotions</p>
+        <h1>Coupons</h1>
+        <p>Create and manage discount codes for customers.</p>
+    </div>
+    <div class="admin-heading-actions">
+        <a class="admin-primary-button" href="{% url 'myadmin:coupon_add' %}">+ Add coupon</a>
+    </div>
+</div>
+
+<div class="admin-panel">
+    <div class="admin-filter-bar admin-filter-bar-search">
+        <form class="admin-search-field" method="get" action="">
+            <input
+                class="admin-input"
+                type="search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Search by code…"
+                aria-label="Search coupons"
+            >
+            {% if request.GET.status %}<input type="hidden" name="status" value="{{ request.GET.status }}">{% endif %}
+        </form>
+        <form method="get" action="">
+            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+            <select class="admin-input" name="status" onchange="this.form.submit()" aria-label="Filter by status">
+                <option value="" {% if not selected_status %}selected{% endif %}>All coupons</option>
+                <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+                <option value="expired" {% if selected_status == 'expired' %}selected{% endif %}>Expired</option>
+            </select>
+        </form>
+    </div>
+
+    <div class="admin-table-scroll">
+        <table class="admin-data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Discount</th>
+                    <th>Min. order</th>
+                    <th>Used / Limit</th>
+                    <th>Valid until</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for coupon in coupons %}
+                <tr>
+                    <td>
+                        <strong style="font-family: var(--sans); letter-spacing: 0.06em;">{{ coupon.code }}</strong>
+                        {% if coupon.description %}<small style="display:block; color:var(--muted); margin-top:3px;">{{ coupon.description }}</small>{% endif %}
+                    </td>
+                    <td>{{ coupon.discount_display }}</td>
+                    <td>{% if coupon.minimum_order_amount %}NPR {{ coupon.minimum_order_amount|floatformat:0 }}{% else %}—{% endif %}</td>
+                    <td>
+                        {{ coupon.used_count }}
+                        {% if coupon.usage_limit %} / {{ coupon.usage_limit }}{% else %} / ∞{% endif %}
+                    </td>
+                    <td>
+                        {% if coupon.valid_until %}
+                            {% if coupon.is_expired %}
+                                <span style="color: #9b4133;">Expired {{ coupon.valid_until|date:"M j, Y" }}</span>
+                            {% else %}
+                                {{ coupon.valid_until|date:"M j, Y" }}
+                            {% endif %}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        {% if not coupon.is_active %}
+                            <span class="admin-status admin-status-archived">Inactive</span>
+                        {% elif coupon.is_expired %}
+                            <span class="admin-status admin-status-archived">Expired</span>
+                        {% elif coupon.is_fully_used %}
+                            <span class="admin-status admin-status-draft">Limit reached</span>
+                        {% else %}
+                            <span class="admin-status admin-status-published">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="admin-table-actions">
+                            <a class="admin-row-action" href="{% url 'myadmin:coupon_edit' coupon.pk %}">Edit</a>
+                            <form method="post" action="{% url 'myadmin:coupon_toggle' coupon.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="admin-row-action" style="background:none;border:0;padding:0;cursor:pointer;color:var(--muted);">
+                                    {% if coupon.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                            <a class="admin-row-action-danger" href="{% url 'myadmin:coupon_delete' coupon.pk %}">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="admin-empty-state">
+                            <div class="admin-empty-mark">%</div>
+                            <h2>No coupons yet</h2>
+                            <p>Create your first discount code to offer promotions to customers.</p>
+                            <a class="admin-primary-button" href="{% url 'myadmin:coupon_add' %}">Add coupon</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include "admin/includes/pagination.html" %}
+</div>
+{% endblock %}

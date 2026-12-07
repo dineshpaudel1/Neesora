@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import admin_views
 from . import customer_admin_views
+from coupons import admin_views as coupon_admin_views
 from orders import admin_views as order_admin_views
 from products import management_views
 
@@ -25,6 +26,11 @@ urlpatterns = [
     path("orders/<int:order_id>/payment/confirm/", order_admin_views.confirm_payment_collection, name="confirm_payment"),
     path("customers/", customer_admin_views.customer_list, name="customers"),
     path("customers/<int:user_id>/", customer_admin_views.customer_detail, name="customer_detail"),
+    path("coupons/", coupon_admin_views.coupon_list, name="coupons"),
+    path("coupons/add/", coupon_admin_views.coupon_create, name="coupon_add"),
+    path("coupons/<int:coupon_id>/edit/", coupon_admin_views.coupon_edit, name="coupon_edit"),
+    path("coupons/<int:coupon_id>/delete/", coupon_admin_views.coupon_delete, name="coupon_delete"),
+    path("coupons/<int:coupon_id>/toggle/", coupon_admin_views.coupon_toggle, name="coupon_toggle"),
     path(
         "password/",
         admin_views.password_change,
